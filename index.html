@@ -1,0 +1,62 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>DigitalPalm — Last 10 Tweets</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body { height:100%; margin:0; background:#000; color:#e6e6e6; font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 16px; }
+    .tweet { border-bottom: 1px solid #222; padding: 14px 0; }
+    .meta { font-size: 12px; color:#9aa0a6; margin-bottom: 6px; }
+    .text { white-space: pre-wrap; line-height: 1.45; font-size: 16px; }
+    .head { display:flex; align-items:center; gap:10px; margin:8px 0 4px; }
+    .pfp { width:32px; height:32px; border-radius:50%; background:#222; }
+    .name { font-weight:600; }
+    .uname { color:#9aa0a6; }
+    .error { background:#1a1a1a; border:1px solid #333; padding:12px; border-radius:8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="container">Loading tweets…</div>
+  </div>
+  <script>
+    async function main() {
+      const params = new URLSearchParams(window.location.search);
+      const u = params.get("u") || "DigitalPalm";
+      const limit = params.get("limit") || "10";
+      const el = document.getElementById("container");
+      try {
+        const r = await fetch(`/api/tweets?u=${encodeURIComponent(u)}&limit=${encodeURIComponent(limit)}`);
+        const data = await r.json();
+        if (!r.ok) { el.innerHTML = `<div class="error">${data.error || 'Error loading tweets'}</div>`; return; }
+        const users = new Map(data.includes?.users?.map(u => [u.id, u]) || []);
+        const tweets = data.data || [];
+        el.innerHTML = "";
+        tweets.forEach(t => {
+          const a = users.get(t.author_id) || {};
+          const created = new Date(t.created_at).toLocaleString();
+          const text = (t.text || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+          el.insertAdjacentHTML("beforeend", `
+            <div class="tweet">
+              <div class="head">
+                <img class="pfp" src="${a.profile_image_url || ''}" alt="">
+                <div class="name">${a.name || ''} <span class="uname">@${a.username || ''}</span></div>
+              </div>
+              <div class="meta">${created}</div>
+              <div class="text">${text}</div>
+            </div>
+          `);
+        });
+        if (tweets.length === 0) el.textContent = "No tweets found.";
+      } catch (e) {
+        el.innerHTML = `<div class="error">Failed to load tweets. ${String(e)}</div>`;
+      }
+    }
+    main();
+  </script>
+</body>
+</html>
